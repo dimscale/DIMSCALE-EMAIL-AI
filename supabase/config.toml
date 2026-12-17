@@ -434,3 +434,7 @@ verify_jwt = false
 # F-003: analyze-message validates the Entra token itself (Entra tokens are not Supabase JWTs).
 [functions.analyze-message]
 verify_jwt = false
+
+# F-014: extract-quotes validates the Entra token itself (Entra tokens are not Supabase JWTs).
+[functions.extract-quotes]
+verify_jwt = false

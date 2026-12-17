@@ -11,8 +11,10 @@ export type LogFields = {
   ms?: number;
   action?: "summarize" | "reply" | "translate";
   rt?: number;
+  files?: number; // F-014: counts only
+  rows?: number;
 };
-const KEYS = ["fn", "id", "method", "status", "reason", "user_id", "attempt", "count", "ms", "action", "rt"] as const;
+const KEYS = ["fn", "id", "method", "status", "reason", "user_id", "attempt", "count", "ms", "action", "rt", "files", "rows"] as const;
 
 export function log(f: LogFields): void {
   const out: Record<string, unknown> = {};

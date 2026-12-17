@@ -3,6 +3,8 @@ import { getApp } from "./auth";
 import { isNoReplyLocalPart } from "./noReply";
 
 export const GRAPH_SCOPES = ["https://graph.microsoft.com/Mail.ReadBasic"];
+// F-014: bodies and attachments need Mail.Read (Mail.ReadBasic excludes them). Read-only, requested only by the Consultas tab.
+export const QUOTES_MAIL_SCOPES = ["https://graph.microsoft.com/Mail.Read"];
 
 export type GraphAuthResult =
   { kind: "token"; token: string } | { kind: "needConsent" } | { kind: "denied"; code?: string };
@@ -45,10 +47,12 @@ export function filterRecentSenders(
   return candidates;
 }
 
-export async function getGraphTokenSilent(): Promise<GraphAuthResult> {
+export async function getGraphTokenSilent(
+  scopes: string[] = GRAPH_SCOPES
+): Promise<GraphAuthResult> {
   try {
     const app = await getApp();
-    const r = await app.acquireTokenSilent({ scopes: GRAPH_SCOPES });
+    const r = await app.acquireTokenSilent({ scopes });
     return { kind: "token", token: r.accessToken };
   } catch (e) {
     const msal = await import("@azure/msal-browser");
@@ -61,10 +65,12 @@ export async function getGraphTokenSilent(): Promise<GraphAuthResult> {
 }
 
 /** Call only from a user click. */
-export async function requestGraphConsent(): Promise<GraphAuthResult> {
+export async function requestGraphConsent(
+  scopes: string[] = GRAPH_SCOPES
+): Promise<GraphAuthResult> {
   try {
     const app = await getApp();
-    const r = await app.acquireTokenPopup({ scopes: GRAPH_SCOPES });
+    const r = await app.acquireTokenPopup({ scopes });
     return { kind: "token", token: r.accessToken };
   } catch (e) {
     const code = (e as { errorCode?: string })?.errorCode || "consent_failed";

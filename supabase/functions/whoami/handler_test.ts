@@ -74,12 +74,12 @@ Deno.test("AC-12 expiry and not-before with 60 s tolerance", async () => {
   assertEquals((await call(await mint({ nbf: now + 30 }))).status, 200);
 });
 
-Deno.test("AC-13 success body has only ok and name", async () => {
+Deno.test("AC-13 success body has only ok, name and quotes", async () => {
   const res = await call(await mint());
   assertEquals(res.status, 200);
-  assertEquals(await res.json(), { ok: true, name: "Ada Test" });
+  assertEquals(await res.json(), { ok: true, name: "Ada Test", quotes: false });
   const noName = await call(await mint({ claims: { name: undefined } }));
-  assertEquals(await noName.json(), { ok: true, name: null });
+  assertEquals(await noName.json(), { ok: true, name: null, quotes: false });
 });
 
 Deno.test("AC-14 CORS", async () => {
@@ -126,4 +126,18 @@ Deno.test("ALLOWED_ORIGINS is normalized and fails closed on wildcard/null/garba
   const rc = (o: string) => readConfig((k) => ({ ENTRA_TENANT_ID: T, ENTRA_CLIENT_ID: C, ALLOWED_ORIGINS: o })[k]);
   assertEquals(rc("https://Localhost:3000/, HTTPS://B.test")?.allowedOrigins, ["https://localhost:3000", "https://b.test"]);
   for (const bad of ["*", "null", "https://a.test,*", "https://a.test,,https://b.test", "not a url", "data:text/plain,x"]) assertEquals(rc(bad), null);
+});
+
+Deno.test("F-014 Q-12: quotes is true only for an oid in EXTRACT_ALLOWED_OIDS (trimmed, case-insensitive); unset, empty and others are false", async () => {
+  const OID = "33333333-3333-3333-3333-333333333333";
+  const withEnv = async (v: string | undefined, claims: Record<string, unknown> = { oid: OID }) =>
+    (await (await handle(new Request("https://f.test/whoami", { headers: { Origin: ORIGIN, Authorization: `Bearer ${await mint({ claims })}` } }), cfg, keySet, (k) => (k === "EXTRACT_ALLOWED_OIDS" ? v : undefined))).json()).quotes;
+  assertEquals(await withEnv(`x, ${OID.toUpperCase()} ,y`), true);
+  assertEquals(await withEnv(OID), true);
+  assertEquals(await withEnv(undefined), false);
+  assertEquals(await withEnv(""), false);
+  assertEquals(await withEnv(" , "), false);
+  assertEquals(await withEnv("44444444-4444-4444-4444-444444444444"), false);
+  assertEquals(await withEnv(OID, { oid: undefined }), false);
+  assertEquals(await withEnv(",", { oid: "" }), false);
 });

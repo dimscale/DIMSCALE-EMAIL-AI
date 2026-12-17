@@ -46,3 +46,29 @@ export function saveAuto(action: AnalyzeAction, value: boolean): Promise<boolean
     }
   });
 }
+
+// F-014 (Q-11): one non-sensitive ISO timestamp, the start of the last successful extraction run.
+const QUOTES_LAST_RUN = "quotesLastRun";
+export function readQuotesLastRun(): Date | null {
+  try {
+    const v = Office.context.roamingSettings?.get(QUOTES_LAST_RUN);
+    const d = typeof v === "string" ? new Date(v) : null;
+    return d && !Number.isNaN(d.getTime()) && d.getTime() <= Date.now() ? d : null;
+  } catch {
+    return null;
+  }
+}
+/* Resolves true when saved. Never rejects. */
+export function saveQuotesLastRun(at: Date): Promise<boolean> {
+  return new Promise((resolve) => {
+    try {
+      const rs = Office.context.roamingSettings;
+      rs.set(QUOTES_LAST_RUN, at.toISOString());
+      rs.saveAsync((r: Office.AsyncResult<void>) =>
+        resolve(r?.status === Office.AsyncResultStatus.Succeeded)
+      );
+    } catch {
+      resolve(false);
+    }
+  });
+}

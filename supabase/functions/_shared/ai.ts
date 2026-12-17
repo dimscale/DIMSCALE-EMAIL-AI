@@ -140,9 +140,10 @@ export function parseOutput(res: unknown, input: string): AiResult {
 
 export type AiFail = Extract<AiResult, { ok: false }>;
 
-/** One Responses API call (no retry). Returns the parsed JSON response or a failure. `reasoning` is sent only when cfg.reasoningEffort is set. */
+/** One Responses API call (no retry). Returns the parsed JSON response or a failure. `reasoning` is sent only when cfg.reasoningEffort is set.
+ *  `input` is a string (text) or an array of message objects (F-014: input_text + input_file parts); `timeoutMs` defaults to 30 s. */
 export async function requestResponses(
-  text: string, cfg: AiConfig, instructions: string, name: string, schema: unknown, fetchFn: typeof fetch = fetch, retryBodyTimeout = true,
+  input: string | unknown[], cfg: AiConfig, instructions: string, name: string, schema: unknown, fetchFn: typeof fetch = fetch, retryBodyTimeout = true, timeoutMs = 30_000,
 ): Promise<{ ok: true; json: unknown } | AiFail> {
   const unavailable = (retryable: boolean, why?: Why): AiFail => ({ ok: false, reason: "ai_unavailable", retryable, ...(why ? { why } : {}) });
   const timedOut = (e: unknown) => ["TimeoutError", "AbortError"].includes((e as { name?: string } | null)?.name ?? "");
@@ -155,14 +156,14 @@ export async function requestResponses(
       body: JSON.stringify({
         model: cfg.model,
         instructions,
-        input: text,
+        input,
         store: false,
         max_output_tokens: cfg.maxOutputTokens,
         ...(cfg.reasoningEffort ? { reasoning: { effort: cfg.reasoningEffort } } : {}),
         ...(cfg.serviceTier ? { service_tier: cfg.serviceTier } : {}),
         text: { format: { type: "json_schema", name, strict: true, schema } },
       }),
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
     return unavailable(true, timedOut(e) ? "timeout" : "network");
@@ -173,7 +174,7 @@ export async function requestResponses(
   try {
     json = await res.json();
   } catch (e) {
-    // The 30 s signal also covers reading the body: a timeout there is retryable, anything else is an unreadable body.
+    // The timeout signal (30 s default) also covers reading the body: a timeout there is retryable, anything else is an unreadable body.
     // retryBodyTimeout=false (F-013 drafts only) keeps their pre-F-003(g) result for a body-read timeout: failed ai_output_invalid, never re-queued.
     return timedOut(e) && retryBodyTimeout ? unavailable(true, "timeout") : { ok: false, reason: "ai_output_invalid", retryable: false, why: "badbody" };
   }

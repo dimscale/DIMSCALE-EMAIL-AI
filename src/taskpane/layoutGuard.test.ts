@@ -12,6 +12,7 @@ const files = [
   "AutoSwitch.tsx",
   "ResponderPanel.tsx",
   "BackendStatus.tsx",
+  "QuotesTab.tsx", // F-014
 ];
 const src = (f: string) => readFileSync(join("src", "taskpane", f), "utf8");
 

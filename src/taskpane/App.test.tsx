@@ -52,7 +52,7 @@ describe("backend notice placement (F-012)", () => {
   it("renders the BackendStatus notice in the host above the tab content and hides the footer line from AT", async () => {
     vi.resetModules();
     vi.doUnmock("./BackendStatus");
-    vi.doMock("./config", () => ({ isConfigured: () => false, AUTO_MODE_AVAILABLE: false }));
+    vi.doMock("./config", () => ({ isConfigured: () => false, AUTO_MODE_AVAILABLE: false, QUOTES_AVAILABLE: false }));
     vi.doMock("./auth", () => ({
       isNaaSupported: () => true,
       getTokenSilent: vi.fn(),

@@ -127,7 +127,7 @@ Deno.test("AC-13/14 no response body contains the token, the Authorization value
   const t = await mint();
   const ok = await handle(req(withBearer(t)), cfg, keySet);
   const okText = await ok.text();
-  assertEquals(okText, '{"ok":true,"name":"Ada Test"}');
+  assertEquals(okText, '{"ok":true,"name":"Ada Test","quotes":false}');
   for (const part of t.split(".")) assertFalse(okText.includes(part));
   for (const leak of ["oid-123", T, "ada@example.com", "preferred_username", "tid", "oid"]) assertFalse(okText.includes(leak), leak);
   const pre = await handle(req({}, { method: "OPTIONS" }), cfg, keySet);

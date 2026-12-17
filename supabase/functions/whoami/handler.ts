@@ -1,4 +1,5 @@
-import { type JWTVerifyGetKey } from "jose";
+import { decodeJwt, type JWTVerifyGetKey } from "jose";
+import { oidAllowed } from "../_shared/allowlist.ts";
 import { type Config, jwksUrl, readConfig, validateToken } from "../_shared/entra.ts";
 
 // The validation code moved to _shared/entra.ts (F-013/3b); re-exported so the whoami tests stay untouched.
@@ -8,7 +9,7 @@ function json(body: unknown, status: number, headers: Record<string, string>): R
   return new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json" } });
 }
 
-export async function handle(req: Request, cfg: Config | null, keySet: JWTVerifyGetKey | null): Promise<Response> {
+export async function handle(req: Request, cfg: Config | null, keySet: JWTVerifyGetKey | null, env: (k: string) => string | undefined = () => undefined): Promise<Response> {
   const start = Date.now();
   const id = crypto.randomUUID();
   let reason = "ok";
@@ -39,7 +40,9 @@ export async function handle(req: Request, cfg: Config | null, keySet: JWTVerify
       reason = "jwks_unavailable";
       res = json({ ok: false, error: "server_error" }, 503, cors);
     } else {
-      res = json({ ok: true, name: result.name }, 200, cors);
+      const oid = decodeJwt(m![1]).oid; // signature already verified by validateToken
+      // F-014 Q-12: true only when the caller's oid is in EXTRACT_ALLOWED_OIDS (unset or empty: nobody).
+      res = json({ ok: true, name: result.name, quotes: typeof oid === "string" && oidAllowed(env("EXTRACT_ALLOWED_OIDS"), oid) }, 200, cors);
     }
   }
   // Only id, status, reason code and duration (AC-16).

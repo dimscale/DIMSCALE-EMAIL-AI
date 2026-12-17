@@ -91,6 +91,7 @@ module.exports = async (env, options) => {
       ],
     },
     plugins: [
+      new webpack.DefinePlugin({ __QUOTES_PILOT__: JSON.stringify(paneTest) }), // F-014: Consultas tab only in the test add-in
       ...(prototype ? [
         new HtmlWebpackPlugin({
           filename: "prototype.html",

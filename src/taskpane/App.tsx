@@ -6,11 +6,12 @@ import AiTools, { DEFAULT_OPTIONS, ToolOptions, ToolTab } from "./AiTools";
 import { useAutoMode } from "./autoMode";
 import ComposeReply from "./ComposeReply";
 import MessagePanel from "./MessagePanel";
+import QuotesTab, { useQuotesAccess } from "./QuotesTab";
 import ResponderPanel from "./ResponderPanel";
 import { strings } from "./strings";
 import { useOfficeTheme } from "./theme";
 
-type View = ToolTab | "auto";
+type View = ToolTab | "auto" | "quotes";
 
 const useStyles = makeStyles({
   root: {
@@ -73,9 +74,11 @@ const App: React.FC = () => {
   const [options, setOptions] = React.useState<ToolOptions>(DEFAULT_OPTIONS);
   const { theme } = useOfficeTheme();
   const [noticeHost, setNoticeHost] = React.useState<HTMLElement | null>(null);
+  const quotes = useQuotesAccess(); // F-014: flag and server allow-list
   const [view, setView] = React.useState<View>("summary");
   const [compose, setCompose] = React.useState(false); // F-010: a draft is open, only the reply card is shown
   const shown: View = compose ? "reply" : view;
+  const toolsHidden = shown === "auto" || shown === "quotes";
   return (
     <FluentProvider theme={theme} className={s.root}>
       <h1 className={s.hidden}>{strings.appName}</h1>
@@ -99,6 +102,11 @@ const App: React.FC = () => {
             <Tab value="auto" id="tab-auto" aria-controls="panel-auto">
               {strings.tabAuto}
             </Tab>
+            {quotes && (
+              <Tab value="quotes" id="tab-quotes" aria-controls="panel-quotes">
+                {strings.tabQuotes}
+              </Tab>
+            )}
           </TabList>
         )}
         <div ref={setNoticeHost} />
@@ -106,10 +114,10 @@ const App: React.FC = () => {
         <div
           role={compose ? undefined : "tabpanel"}
           id="panel-tools"
-          aria-labelledby={compose ? undefined : `tab-${view === "auto" ? "summary" : view}`}
+          aria-labelledby={compose ? undefined : `tab-${view === "auto" || view === "quotes" ? "summary" : view}`}
           className={s.panel}
-          hidden={shown === "auto"}
-          style={shown === "auto" ? { display: "none" } : undefined}
+          hidden={toolsHidden}
+          style={toolsHidden ? { display: "none" } : undefined}
         >
           <MessagePanel
             onCompose={setCompose}
@@ -120,7 +128,7 @@ const App: React.FC = () => {
                   key={ctx.itemKey}
                   view={ctx.view}
                   itemKey={ctx.itemKey}
-                  tab={view}
+                  tab={view === "quotes" ? "auto" : view}
                   options={options}
                   onOptions={setOptions}
                   auto={auto}
@@ -145,6 +153,18 @@ const App: React.FC = () => {
         >
           <ResponderPanel active={shown === "auto"} />
         </div>
+        {quotes && (
+          <div
+            role="tabpanel"
+            id="panel-quotes"
+            aria-labelledby="tab-quotes"
+            className={s.panel}
+            hidden={shown !== "quotes"}
+            style={shown !== "quotes" ? { display: "none" } : undefined}
+          >
+            <QuotesTab active={shown === "quotes"} />
+          </div>
+        )}
       </main>
       <footer className={s.footer}>
         <p className={s.disclaimer}>{strings.aiFooter}</p>
