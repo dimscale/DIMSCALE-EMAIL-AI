@@ -29,8 +29,11 @@ import AutoSwitch from "./AutoSwitch";
 import { getTokenSilent } from "./auth";
 import { MessageView, toReplyHtml, translatePayload } from "./messageView";
 import { isNoReplyLocalPart } from "./noReply";
+import { readActiveStyle } from "./prefs";
 import { openReplyForm } from "./replyForm";
 import { strings } from "./strings";
+import StyleCard from "./StyleCard";
+import { maybeLearn } from "./styleLearner";
 import ToolCard from "./ToolCard";
 
 /* global Office, navigator */
@@ -194,6 +197,7 @@ const AiTools: React.FC<Props> = ({ view, itemKey, tab, options, onOptions, auto
         fromDomain: view.fromDomain,
         body: view.aiText,
       };
+      const style = action === "reply" ? readActiveStyle() : undefined; // summarize and translate never carry it
       const payload: AnalyzePayload =
         action === "summarize"
           ? { action, output: "classified", ...base }
@@ -204,9 +208,12 @@ const AiTools: React.FC<Props> = ({ view, itemKey, tab, options, onOptions, auto
                 language: opts.language,
                 tone: opts.tone,
                 ...(refine !== undefined ? { instruction: refine, draft: reply as string } : {}),
+                ...(style ? { style } : {}),
               }
             : translatePayload(view, opts.target);
-      const res = await analyze(token.token, payload, undefined, ctl.signal);
+      const request = analyze(token.token, payload, undefined, ctl.signal); // the fetch is issued here
+      if (action === "reply" && !isAuto) void maybeLearn(); // F-016: background, never awaited, after the request
+      const res = await request;
       if (!mounted.current || res.kind === "aborted") return;
       if (res.kind === "summary") {
         setSummary(res.summary);
@@ -505,7 +512,11 @@ const AiTools: React.FC<Props> = ({ view, itemKey, tab, options, onOptions, auto
                       onChange={(_, d) => setInstruction(d.value)}
                       onKeyDown={(e) => {
                         // Enter inserts a newline; Ctrl+Enter (Cmd+Enter on Mac) sends.
-                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
+                        if (
+                          e.key === "Enter" &&
+                          (e.ctrlKey || e.metaKey) &&
+                          !e.nativeEvent.isComposing
+                        ) {
                           e.preventDefault();
                           sendRefine();
                         }
@@ -540,6 +551,7 @@ const AiTools: React.FC<Props> = ({ view, itemKey, tab, options, onOptions, auto
             </>
           )}
         />
+        <StyleCard visible={tab === "reply"} />
       </div>
       <div hidden={tab !== "translate"} style={show("translate")}>
         <ToolCard

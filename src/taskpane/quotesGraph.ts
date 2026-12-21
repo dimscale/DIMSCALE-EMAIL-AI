@@ -42,7 +42,7 @@ export type RunBudget = { usedBase64: number }; // shared by all emails of one r
 // Control and format characters become a space: subjects and names are third-party text.
 export const clean = (t: string) => t.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
 
-async function graphGet(
+export async function graphGet(
   url: string,
   token: string,
   signal?: AbortSignal,
@@ -131,7 +131,7 @@ function toCandidate(m: any, includeAll: boolean): Candidate | null {
   };
 }
 
-function safeNextLink(v: unknown): string | undefined {
+export function safeNextLink(v: unknown): string | undefined {
   if (typeof v !== "string") return undefined;
   try {
     const u = new URL(v);

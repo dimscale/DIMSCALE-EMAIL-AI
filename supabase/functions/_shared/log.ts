@@ -9,7 +9,7 @@ export type LogFields = {
   attempt?: number;
   count?: number;
   ms?: number;
-  action?: "summarize" | "reply" | "translate";
+  action?: "summarize" | "reply" | "translate" | "style";
   rt?: number;
   files?: number; // F-014: counts only
   rows?: number;

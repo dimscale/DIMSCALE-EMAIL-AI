@@ -32,7 +32,7 @@ export const WHY_CODES = ["empty", "toolong", "newlink", "markup", "schema", "in
 /** Plus the transport codes of requestResponses: the OpenAI HTTP status (number only, never its message), timeout, network, unreadable 2xx body. */
 export type Why = (typeof WHY_CODES)[number] | "timeout" | "network" | "badbody" | `http_${number}`;
 
-const MARKERS = [OPEN, CLOSE, "<<<DRAFT", "DRAFT>>>", "<<<INSTRUCTION", "INSTRUCTION>>>"]; // F-003 (d): draft and instruction have their own delimiters
+const MARKERS = [OPEN, CLOSE, "<<<DRAFT", "DRAFT>>>", "<<<INSTRUCTION", "INSTRUCTION>>>", "<<<STYLE", "STYLE>>>"]; // F-016: style block; F-003 (d): draft and instruction have their own delimiters
 export function stripMarkers(s: string): string {
   let prev: string;
   do {

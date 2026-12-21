@@ -8,10 +8,11 @@ import { validateStateful } from "../_shared/stateful.ts";
 import { generateReply, LANGUAGES, type ReplyOpts, type Revise, TONE_OPTIONS } from "./replyOptions.ts";
 import { generateClassified } from "./classified.ts";
 import { generateSummary, hasLink } from "./summary.ts";
+import { generateStyle } from "./style.ts";
 import { generateTranslation, type Target, TARGETS } from "./translate.ts";
 
 const FN = "analyze-message";
-const MAX_RAW = 64 * 1024; // 12,000 body + 2,000 draft + 2,000 instruction in 3-byte UTF-8 (~48 KB) plus JSON overhead
+const MAX_RAW = 64 * 1024; // 12,000 body + 2,000 draft + 2,000 instruction + 1,000 style in 3-byte UTF-8 (~48 KB) plus JSON overhead
 const MAX_CAP = 1_000_000;
 // shortcut: effort and token cap are constants, not env (spec decision 9); make them env only if the user asks.
 const EFFORT = "low", MAX_OUTPUT_TOKENS = 2000, TRANSLATE_MAX_OUTPUT_TOKENS = 12000; // a 12,000-character translation needs room (reasoning included)
@@ -37,14 +38,14 @@ async function readCapped(req: Request, max: number): Promise<string | null> {
   return text + dec.decode();
 }
 
-type Payload = DraftInput & ({ action: "summarize"; output?: "summary" | "classified" } | { action: "reply"; opts: ReplyOpts; revise?: Revise } | { action: "translate"; target: Target });
+type Payload = DraftInput & ({ action: "summarize"; output?: "summary" | "classified" } | { action: "reply"; opts: ReplyOpts; revise?: Revise; style?: string } | { action: "translate"; target: Target } | { action: "style" });
 
 /** Strict payload validation per action (AC-3, AC-35). Returns null when invalid. Lengths are UTF-16 units, like the pane. */
 export function parsePayload(raw: unknown): Payload | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
   const b = raw as Record<string, unknown>;
   const { action, body, fromDomain, fromName, subject, language, tone, targetLanguage } = b;
-  const extra = action === "reply" ? ["language", "tone", "instruction", "draft"] : action === "translate" ? ["targetLanguage"] : action === "summarize" ? ["output"] : [];
+  const extra = action === "reply" ? ["language", "tone", "instruction", "draft", "style"] : action === "translate" ? ["targetLanguage"] : action === "summarize" ? ["output"] : [];
   const keys = Object.keys(b);
   const base = ["action", "body", "fromDomain", "fromName", "subject"];
   if (!base.every((k) => keys.includes(k)) || keys.some((k) => !base.includes(k) && !extra.includes(k))) return null;
@@ -61,17 +62,26 @@ export function parsePayload(raw: unknown): Payload | null {
     const l = keys.includes("language") ? language : "match", t = keys.includes("tone") ? tone : "none";
     if (!(LANGUAGES as readonly unknown[]).includes(l) || !(TONE_OPTIONS as readonly unknown[]).includes(t)) return null;
     const opts = { language: l as ReplyOpts["language"], tone: t as ReplyOpts["tone"] };
+    let style: { style: string } | Record<string, never> = {};
+    if (keys.includes("style")) { // F-016: optional, same normalisation as the instruction
+      if (typeof b.style !== "string") return null;
+      // invisible characters are dropped first, so zero-width or control characters alone count as blank (M1, L1)
+      const s = b.style.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "").replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n]+/gu, " ").trim();
+      if (s === "" || s.length > 1000 || /[<>]/.test(s)) return null;
+      style = { style: s };
+    }
     const hasI = keys.includes("instruction"), hasD = keys.includes("draft");
     if (hasI !== hasD) return null; // both or none (AC-53)
-    if (!hasI) return { action, ...input, opts };
+    if (!hasI) return { action, ...input, opts, ...style };
     const { instruction, draft } = b;
     if (typeof instruction !== "string" || typeof draft !== "string") return null;
     const ins = instruction.trim();
     const blank = (x: string) => x.replace(/\p{Cf}/gu, "").trim() === ""; // zero-width chars alone are blank
     if (ins.length > 2000 || draft.length > 2000 || blank(ins) || blank(draft)) return null;
     // Newlines are kept (multi-line box); CRLF is normalised, every other control character becomes a space.
-    return { action, ...input, opts, revise: { instruction: ins.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n]+/gu, " "), draft } };
+    return { action, ...input, opts, ...style, revise: { instruction: ins.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n]+/gu, " "), draft } };
   }
+  if (action === "style") return fromName === "" && fromDomain === "" && subject === "" ? { action, ...input } : null; // F-016: samples only, no sender data
   if (action === "translate") {
     if (typeof targetLanguage !== "string" || !Object.hasOwn(TARGETS, targetLanguage) || fromName !== "" || fromDomain !== "") return null;
     return { action, ...input, target: targetLanguage as Target };
@@ -170,8 +180,13 @@ export async function handle(
       const r = await generateTranslation(input, target, { ...ai, maxOutputTokens: TRANSLATE_MAX_OUTPUT_TOKENS }, fetchFn);
       return r.ok ? json({ ok: true, action, translation: r.translation }, 200) : aiFail(r);
     }
-    const { action: _a, opts, revise, ...input } = payload;
-    const r = await generateReply(input, opts, { ...ai, ...REPLY_AI }, fetchFn, revise);
+    if (payload.action === "style") {
+      const { action: _a, ...input } = payload;
+      const r = await generateStyle(input, { ...ai, ...REPLY_AI }, fetchFn);
+      return r.ok ? json({ ok: true, action, style: r.style }, 200) : aiFail(r);
+    }
+    const { action: _a, opts, revise, style, ...input } = payload;
+    const r = await generateReply(input, opts, { ...ai, ...REPLY_AI }, fetchFn, revise, style);
     if (r.ok && hasLink(r.reply)) {
       reason = "ai_output_link"; // fixed reason, never the content
       return json({ ok: false, error: "ai_output_invalid", why: "link" }, 502);

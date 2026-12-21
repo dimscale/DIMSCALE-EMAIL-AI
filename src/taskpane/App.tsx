@@ -9,6 +9,7 @@ import MessagePanel from "./MessagePanel";
 import QuotesTab, { useQuotesAccess } from "./QuotesTab";
 import ResponderPanel from "./ResponderPanel";
 import { strings } from "./strings";
+import { stopLearning } from "./styleLearner";
 import { useOfficeTheme } from "./theme";
 
 type View = ToolTab | "auto" | "quotes";
@@ -75,6 +76,7 @@ const App: React.FC = () => {
   const { theme } = useOfficeTheme();
   const [noticeHost, setNoticeHost] = React.useState<HTMLElement | null>(null);
   const quotes = useQuotesAccess(); // F-014: flag and server allow-list
+  React.useEffect(() => stopLearning, []); // F-016: the background run ends with the pane (not with an item change)
   const [view, setView] = React.useState<View>("summary");
   const [compose, setCompose] = React.useState(false); // F-010: a draft is open, only the reply card is shown
   const shown: View = compose ? "reply" : view;
@@ -114,14 +116,18 @@ const App: React.FC = () => {
         <div
           role={compose ? undefined : "tabpanel"}
           id="panel-tools"
-          aria-labelledby={compose ? undefined : `tab-${view === "auto" || view === "quotes" ? "summary" : view}`}
+          aria-labelledby={
+            compose ? undefined : `tab-${view === "auto" || view === "quotes" ? "summary" : view}`
+          }
           className={s.panel}
           hidden={toolsHidden}
           style={toolsHidden ? { display: "none" } : undefined}
         >
           <MessagePanel
             onCompose={setCompose}
-            renderCompose={(key) => <ComposeReply key={key} options={options} onOptions={setOptions} />}
+            renderCompose={(key) => (
+              <ComposeReply key={key} options={options} onOptions={setOptions} />
+            )}
             renderBelow={(ctx) =>
               ctx && (
                 <AiTools

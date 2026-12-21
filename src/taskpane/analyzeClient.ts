@@ -19,6 +19,7 @@ export type AnalyzePayload =
       // Refinement (F-003 amendment (d)): both or none; instruction 1..300 trimmed, draft 1..2000.
       instruction?: string;
       draft?: string;
+      style?: string; // F-016: the user's saved writing style, only when on
     })
   | (Base & { action: "translate"; targetLanguage: TargetLanguage });
 

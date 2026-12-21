@@ -25,6 +25,32 @@ declare const __QUOTES_PILOT__: boolean | undefined; // set by webpack DefinePlu
 // F-014 pilot (user 2026-12-17): on in the test add-in only; the server allow-list EXTRACT_ALLOWED_OIDS (whoami.quotes) decides who sees the tab.
 export const QUOTES_AVAILABLE: boolean =
   typeof __QUOTES_PILOT__ !== "undefined" && __QUOTES_PILOT__ === true;
+// F-016 "O meu estilo": same build-time rule as QUOTES_AVAILABLE (true only in the test add-in build).
+declare const __STYLE_PILOT__: boolean | undefined;
+export const STYLE_AVAILABLE: boolean =
+  typeof __STYLE_PILOT__ !== "undefined" && __STYLE_PILOT__ === true;
+// Reply and forward subject prefixes (matched before a colon, case- and accent-insensitively) and automatic-reply markers.
+export const STYLE_SUBJECT_PREFIXES = ["re", "res", "enc", "fw", "fwd", "tr", "aw", "wg"];
+export const STYLE_AUTOREPLY_MARKERS = [
+  "automatic reply",
+  "resposta automatica",
+  "autoreply",
+  "out of office",
+];
+export const STYLE_LIMITS = {
+  maxSamples: 10,
+  minSamples: 3,
+  minChars: 40,
+  sampleChars: 1000,
+  maxReads: 30,
+  inFlight: 2,
+  pageSize: 50,
+  maxPages: 3,
+  lookbackDays: 180,
+  refreshDays: 30,
+  retryHours: 24,
+  maxText: 1000,
+};
 // Stage B (append to the team SharePoint Excel): flag only, no stage B code yet.
 export const QUOTES_EXCEL_AVAILABLE = false;
 export const TENANT_DOMAINS = ["dimscale.com"]; // internal senders are not candidates (subdomains included)

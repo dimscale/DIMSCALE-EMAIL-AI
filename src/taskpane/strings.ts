@@ -286,6 +286,28 @@ export const strings = {
   quotesNoMessageId: "sem ID",
   quotesTruncated: "Lista cortada a 60 linhas.",
   quotesDropped: (n: number) => `${n} linhas ignoradas (conteúdo inválido).`,
+  // "O meu estilo" (F-016)
+  styleTitle: "O meu estilo",
+  styleIntro:
+    "As respostas sugeridas seguem o seu estilo de escrita, aprendido das suas respostas enviadas. Pode editar, desligar ou apagar.",
+  styleNotice:
+    "O estilo é aprendido automaticamente, no máximo uma vez a cada 30 dias, a partir do texto das suas últimas respostas enviadas (até 10), que é enviado a um serviço de IA externo (OpenAI). Fica guardada só a descrição do estilo, na sua caixa de correio. Os e-mails não são guardados.",
+  styleFirstLearned:
+    'As sugestões passam a seguir o seu estilo de escrita (aprendido dos seus e-mails enviados). Pode ver ou desligar no cartão "O meu estilo" do separador Resposta.',
+  styleToggle: "Usar o meu estilo",
+  styleLearnedOn: (d: string) => `Aprendido em ${d}.`,
+  styleTextLabel: "Descrição do estilo",
+  styleCount: (n: number, max: number) => `${n} de ${max} caracteres`,
+  styleSave: "Guardar",
+  styleCancel: "Cancelar",
+  styleConfirm: "Confirmar",
+  styleDelete: "Apagar o meu estilo",
+  styleSaved: "Estilo guardado.",
+  styleDeleted: "Estilo apagado. Não será aprendido outra vez até voltar a ligar.",
+  styleSaveFailed: "Não foi possível guardar o estilo.",
+  styleConfirmDelete:
+    "Apagar o seu estilo? As respostas voltam ao estilo padrão e o estilo não é aprendido outra vez até voltar a ligar o interruptor.",
+  styleInvalid: "O texto está vazio, é demasiado longo ou contém os caracteres < ou >.",
   quotesYes: "sim",
   quotesNo: "não",
 };

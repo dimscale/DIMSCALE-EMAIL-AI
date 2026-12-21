@@ -34,7 +34,8 @@ export const composePayload = (
   d: Draft,
   language: ReplyLanguage,
   tone: ReplyTone,
-  refine?: { instruction: string; draft: string }
+  refine?: { instruction: string; draft: string },
+  style?: string
 ): AnalyzePayload => ({
   action: "reply",
   subject: d.subject,
@@ -44,4 +45,5 @@ export const composePayload = (
   language,
   tone,
   ...(refine ?? {}),
+  ...(style ? { style } : {}),
 });

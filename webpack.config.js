@@ -91,7 +91,7 @@ module.exports = async (env, options) => {
       ],
     },
     plugins: [
-      new webpack.DefinePlugin({ __QUOTES_PILOT__: JSON.stringify(paneTest) }), // F-014: Consultas tab only in the test add-in
+      new webpack.DefinePlugin({ __QUOTES_PILOT__: JSON.stringify(paneTest || cfMain), __STYLE_PILOT__: JSON.stringify(paneTest || cfMain) }), // F-014 Consultas, F-016 "O meu estilo": test add-in and production (user 2026-12-21: only Thiago and Artur use the official add-in); plain local builds stay off
       ...(prototype ? [
         new HtmlWebpackPlugin({
           filename: "prototype.html",

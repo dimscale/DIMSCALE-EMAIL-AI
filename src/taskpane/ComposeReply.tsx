@@ -23,6 +23,8 @@ import {
   TONES,
 } from "./AiTools";
 import { getTokenSilent } from "./auth";
+import { readActiveStyle } from "./prefs";
+import { maybeLearn } from "./styleLearner";
 import { composePayload, Draft, isCompose, readDraft } from "./composeItem";
 import { insertIntoDraft } from "./composeInsert";
 import { strings } from "./strings";
@@ -118,17 +120,20 @@ const ComposeReply: React.FC<{ options: ToolOptions; onOptions: (o: ToolOptions)
         setError({ text: strings.aiNeedSignIn });
         return;
       }
-      const res = await analyze(
+      const request = analyze(
         token.token,
         composePayload(
           draft,
           language,
           tone,
-          refine !== undefined ? { instruction: refine, draft: reply as string } : undefined
+          refine !== undefined ? { instruction: refine, draft: reply as string } : undefined,
+          readActiveStyle()
         ),
         undefined,
         c.signal
       );
+      void maybeLearn(); // F-016: background, never awaited, after the request was issued
+      const res = await request;
       if (!mounted.current || res.kind === "aborted") return;
       if (res.kind === "reply") {
         if (refine === undefined && draft) snapshot.current = draft; // a new chain starts only when the request succeeds
@@ -306,7 +311,11 @@ const ComposeReply: React.FC<{ options: ToolOptions; onOptions: (o: ToolOptions)
                   onChange={(_, d) => setInstruction(d.value)}
                   onKeyDown={(e) => {
                     // Enter inserts a newline; Ctrl+Enter (Cmd+Enter on Mac) sends.
-                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
+                    if (
+                      e.key === "Enter" &&
+                      (e.ctrlKey || e.metaKey) &&
+                      !e.nativeEvent.isComposing
+                    ) {
                       e.preventDefault();
                       sendRefine();
                     }
