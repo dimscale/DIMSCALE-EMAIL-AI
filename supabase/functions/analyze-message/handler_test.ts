@@ -219,7 +219,7 @@ Deno.test("AC-7/AC-8: summarize and reply requests carry only the allowed fields
     const res = await s.call(t, { ...payload, action: "reply" });
     assertEquals([res.status, await res.json()], [200, { ok: true, action: "reply", reply: "Obrigado." }]);
     b = JSON.parse(s.requests[0].init.body as string);
-    assertEquals([b.reasoning, b.max_output_tokens, b.text.format.name], [{ effort: "low" }, 2000, "draft_reply"]);
+    assertEquals([b.reasoning, b.max_output_tokens, b.text.format.name], [{ effort: "medium" }, 6000, "draft_reply"]); // F-003 (n)
     assert(b.instructions.startsWith(INSTRUCTIONS) && INSTRUCTIONS.includes("natural, fluent and well-written reply"));
   } finally {
     loud();
@@ -421,7 +421,7 @@ Deno.test("AC-35/AC-36: reply options accepted, defaults equal the no-option req
     const o = JSON.parse(s.requests[0].init.body as string);
     assert(o.instructions.endsWith(`Use a formal, courteous register. ${NO_DOMAINS_SENTENCE} ${NO_SIGNOFF_SENTENCE} ${PARAGRAPH_SENTENCE} The whole reply must be in English.`));
     assertFalse(o.instructions.includes("in the language of that email"));
-    assertEquals([o.input, o.max_output_tokens], [b.input, 2000]);
+    assertEquals([o.input, o.max_output_tokens], [b.input, 6000]);
     // reply with options still rejects links and markup
     for (const [r, why] of [['{"reply":"see https://evil.example"}', "newlink"], ['{"reply":"<b>x</b>"}', "markup"]]) {
       const bad = await setup({}, () => new Response(JSON.stringify(wrap(r)))).call(t, { ...replyPayload, tone: "concise" });

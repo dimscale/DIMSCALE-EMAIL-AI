@@ -15,6 +15,9 @@ const MAX_RAW = 64 * 1024; // 12,000 body + 2,000 draft + 2,000 instruction in 3
 const MAX_CAP = 1_000_000;
 // shortcut: effort and token cap are constants, not env (spec decision 9); make them env only if the user asks.
 const EFFORT = "low", MAX_OUTPUT_TOKENS = 2000, TRANSLATE_MAX_OUTPUT_TOKENS = 12000; // a 12,000-character translation needs room (reasoning included)
+// F-003 (n), user 2026-12-21: replies and revisions use medium reasoning; summary and translate keep "low".
+// shortcut: 38 s fits the pane's 40 s abort without a pane deploy; raise both if replies time out.
+const REPLY_AI = { reasoningEffort: "medium", maxOutputTokens: 6000, timeoutMs: 38_000 };
 
 /** Body as text, or null when over `max` bytes: Content-Length is checked first, then a byte counter stops an unlabelled stream. */
 async function readCapped(req: Request, max: number): Promise<string | null> {
@@ -168,7 +171,7 @@ export async function handle(
       return r.ok ? json({ ok: true, action, translation: r.translation }, 200) : aiFail(r);
     }
     const { action: _a, opts, revise, ...input } = payload;
-    const r = await generateReply(input, opts, ai, fetchFn, revise);
+    const r = await generateReply(input, opts, { ...ai, ...REPLY_AI }, fetchFn, revise);
     if (r.ok && hasLink(r.reply)) {
       reason = "ai_output_link"; // fixed reason, never the content
       return json({ ok: false, error: "ai_output_invalid", why: "link" }, 502);
